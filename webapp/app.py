@@ -1,4 +1,5 @@
 import csv
+import os
 import subprocess
 import threading
 from pathlib import Path
@@ -6,7 +7,7 @@ from flask import Flask, redirect, render_template_string, request, url_for
 
 app = Flask(__name__)
 
-BASE_DIR = Path("/mnt/c/Users/harish ragavendra/OneDrive/Documents/Myproject/myproject")
+BASE_DIR = Path(__file__).resolve().parent.parent
 RESULT_CSV = BASE_DIR / "include" / "students_web.csv"
 STUDENTS_CSV = BASE_DIR / "include" / "students.csv"
 PASS_MARK = 35.0
@@ -287,7 +288,8 @@ def add_student():
 
     _append_to_students_csv(name, maths, science, english)
     _append_to_result_csv(name, maths, science, english)
-    _sync_to_github(name)
+    if os.environ.get("ENABLE_GIT_SYNC") == "1":
+        _sync_to_github(name)
     return redirect(url_for("index", added=name))
 
 
