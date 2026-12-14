@@ -1,4 +1,6 @@
 import csv
+import subprocess
+import threading
 from pathlib import Path
 from flask import Flask, redirect, render_template_string, request, url_for
 
@@ -246,6 +248,26 @@ def _append_to_result_csv(name: str, maths: float, science: float, english: floa
         writer.writerow({k: row_data.get(k, "") for k in headers})
 
 
+def _sync_to_github(student_name: str) -> None:
+    def _push():
+        try:
+            subprocess.run(
+                ["git", "add", "include/students.csv", "include/students_web.csv"],
+                cwd=BASE_DIR,
+                check=True,
+            )
+            subprocess.run(
+                ["git", "commit", "-m", f"Add student record: {student_name}"],
+                cwd=BASE_DIR,
+                check=True,
+            )
+            subprocess.run(["git", "push", "origin", "main"], cwd=BASE_DIR, check=True)
+        except subprocess.CalledProcessError as exc:
+            print(f"[GitHub Sync Warning] {exc}")
+
+    threading.Thread(target=_push, daemon=True).start()
+
+
 @app.route("/add-student", methods=["POST"])
 def add_student():
     name = (request.form.get("name") or "").strip()
@@ -265,6 +287,7 @@ def add_student():
 
     _append_to_students_csv(name, maths, science, english)
     _append_to_result_csv(name, maths, science, english)
+    _sync_to_github(name)
     return redirect(url_for("index", added=name))
 
 
@@ -321,4 +344,3 @@ def index():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
-EOF
