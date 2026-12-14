@@ -1,12 +1,13 @@
 import csv
 from pathlib import Path
-from flask import Flask, render_template_string
+from flask import Flask, redirect, render_template_string, request, url_for
 
 app = Flask(__name__)
 
-RESULT_CSV = Path(
-    "/mnt/c/Users/harish ragavendra/OneDrive/Documents/Myproject/myproject/include/output/result.csv"
-)
+BASE_DIR = Path("/mnt/c/Users/harish ragavendra/OneDrive/Documents/Myproject/myproject")
+RESULT_CSV = BASE_DIR / "include" / "students_web.csv"
+STUDENTS_CSV = BASE_DIR / "include" / "students.csv"
+PASS_MARK = 35.0
 
 HTML_PAGE = """
 <!DOCTYPE html>
@@ -39,6 +40,59 @@ HTML_PAGE = """
     .card-value { font-size: 22px; font-weight: bold; margin-top: 6px; }
     .pass-text { color: #4ade80; }
     .fail-text { color: #f87171; }
+    .form-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 18px 20px;
+      width: 85%;
+      box-sizing: border-box;
+      margin-bottom: 24px;
+    }
+    .form-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #38bdf8;
+      margin-bottom: 12px;
+    }
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    input[type="text"],
+    input[type="number"] {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    input[type="text"] { width: 200px; }
+    input[type="number"] { width: 115px; }
+    button {
+      background: #0284c7;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 18px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    .msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #4ade80;
+    }
+    .err {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #f87171;
+    }
     table {
       border-collapse: collapse;
       width: 85%;
@@ -88,6 +142,23 @@ HTML_PAGE = """
     </div>
   </div>
 
+  <div class="form-box">
+    <div class="form-title">Add Student</div>
+    <form class="form-row" method="POST" action="{{ url_for('add_student') }}">
+      <input type="text" name="name" placeholder="Student Name" required />
+      <input type="number" name="maths" placeholder="Maths (0-100)" min="0" max="100" step="any" required />
+      <input type="number" name="science" placeholder="Science (0-100)" min="0" max="100" step="any" required />
+      <input type="number" name="english" placeholder="English (0-100)" min="0" max="100" step="any" required />
+      <button type="submit">Add Student</button>
+    </form>
+    {% if added %}
+      <div class="msg">Added "{{ added }}" successfully!</div>
+    {% endif %}
+    {% if error %}
+      <div class="err">{{ error }}</div>
+    {% endif %}
+  </div>
+
   {% if rows %}
     <table>
       <thead>
@@ -116,15 +187,92 @@ HTML_PAGE = """
       </tbody>
     </table>
   {% else %}
-    <p>No data found in result.csv. Run the studentcsv DAG in Airflow first.</p>
+    <p>No data found in result.csv. Add a student above or run the studentcsv DAG in Airflow first.</p>
   {% endif %}
 </body>
 </html>
 """
 
 
+def _format_num(val: float) -> str:
+    return str(int(val)) if val.is_integer() else str(round(val, 2))
+
+
+def _append_to_students_csv(name: str, maths: float, science: float, english: float) -> None:
+    if not STUDENTS_CSV.exists():
+        return
+    with open(STUDENTS_CSV, "r", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames or ["name", "maths", "science", "english"]
+    row_data = {
+        "name": name,
+        "maths": _format_num(maths),
+        "science": _format_num(science),
+        "english": _format_num(english),
+    }
+    with open(STUDENTS_CSV, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writerow({k: row_data.get(k, "") for k in fieldnames})
+
+
+def _append_to_result_csv(name: str, maths: float, science: float, english: float) -> None:
+    RESULT_CSV.parent.mkdir(parents=True, exist_ok=True)
+    default_headers = ["name", "maths", "science", "english", "average", "status"]
+    headers = default_headers
+    if RESULT_CSV.exists():
+        with open(RESULT_CSV, "r", encoding="utf-8-sig") as f:
+            reader = csv.DictReader(f)
+            if reader.fieldnames:
+                headers = reader.fieldnames
+
+    avg = round((maths + science + english) / 3, 2)
+    is_pass = (maths >= PASS_MARK) and (science >= PASS_MARK) and (english >= PASS_MARK)
+    status = "Pass" if is_pass else "Fail"
+
+    row_data = {
+        "name": name,
+        "maths": _format_num(maths),
+        "science": _format_num(science),
+        "english": _format_num(english),
+        "average": str(avg),
+        "status": status,
+    }
+
+    write_header = not RESULT_CSV.exists() or RESULT_CSV.stat().st_size == 0
+    with open(RESULT_CSV, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=headers)
+        if write_header:
+            writer.writeheader()
+        writer.writerow({k: row_data.get(k, "") for k in headers})
+
+
+@app.route("/add-student", methods=["POST"])
+def add_student():
+    name = (request.form.get("name") or "").strip()
+    try:
+        maths = float(request.form.get("maths", ""))
+        science = float(request.form.get("science", ""))
+        english = float(request.form.get("english", ""))
+    except ValueError:
+        return redirect(url_for("index", error="Please enter valid numeric marks."))
+
+    if not name:
+        return redirect(url_for("index", error="Student name is required."))
+
+    for mark in (maths, science, english):
+        if mark < 0 or mark > 100:
+            return redirect(url_for("index", error="Marks must be between 0 and 100."))
+
+    _append_to_students_csv(name, maths, science, english)
+    _append_to_result_csv(name, maths, science, english)
+    return redirect(url_for("index", added=name))
+
+
 @app.route("/")
 def index():
+    added = request.args.get("added")
+    error = request.args.get("error")
+
     if not RESULT_CSV.exists():
         empty_stats = {
             "total": 0,
@@ -135,7 +283,9 @@ def index():
             "fail_pct": 0.0,
             "top_scorer": "N/A",
         }
-        return render_template_string(HTML_PAGE, headers=[], rows=[], stats=empty_stats)
+        return render_template_string(
+            HTML_PAGE, headers=[], rows=[], stats=empty_stats, added=added, error=error
+        )
 
     with open(RESULT_CSV, "r", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
@@ -164,8 +314,11 @@ def index():
         "top_scorer": top_scorer,
     }
 
-    return render_template_string(HTML_PAGE, headers=headers, rows=rows, stats=stats)
+    return render_template_string(
+        HTML_PAGE, headers=headers, rows=rows, stats=stats, added=added, error=error
+    )
 
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
+EOF
