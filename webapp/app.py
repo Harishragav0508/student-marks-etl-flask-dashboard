@@ -12,6 +12,7 @@ app = Flask(__name__)
 BASE_DIR = Path(__file__).resolve().parent.parent
 RESULT_CSV = BASE_DIR / "include" / "students_web.csv"
 STUDENTS_CSV = BASE_DIR / "include" / "students.csv"
+STATIC_BG_MP4 = Path(__file__).resolve().parent / "static" / "bg.mp4"
 PASS_MARK = 35.0
 
 HTML_PAGE = """
@@ -24,30 +25,58 @@ HTML_PAGE = """
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg: #f4f6fb;
-      --card: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --primary: #4f46e5;
-      --primary-soft: #eef2ff;
-      --ok-bg: #dcfce7;
-      --ok-text: #166534;
-      --warn-bg: #fef3c7;
-      --warn-text: #92400e;
-      --bad-bg: #fee2e2;
-      --bad-text: #991b1b;
+      --card: rgba(15, 23, 42, 0.72);
+      --card-solid: #0f172a;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-soft: rgba(99, 102, 241, 0.22);
+      --ok-bg: rgba(34, 197, 94, 0.18);
+      --ok-text: #4ade80;
+      --warn-bg: rgba(245, 158, 11, 0.2);
+      --warn-text: #fbbf24;
+      --bad-bg: rgba(239, 68, 68, 0.2);
+      --bad-text: #f87171;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 24px;
       font-family: "Segoe UI", Arial, sans-serif;
-      background: var(--bg);
       color: var(--text);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.28), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(14, 165, 233, 0.22), transparent 45%),
+        #050811;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .bg-video-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .bg-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(1.15) contrast(1.05) brightness(0.65);
+    }
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(5, 8, 17, 0.72) 0%, rgba(9, 13, 24, 0.86) 100%);
     }
     .topbar {
       background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px 20px;
@@ -59,11 +88,12 @@ HTML_PAGE = """
       margin-bottom: 16px;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-title { font-weight: 700; font-size: 17px; }
+    .brand-title { font-weight: 700; font-size: 17px; color: #f8fafc; }
     .brand-sub { font-size: 12px; color: var(--muted); }
     .pill {
       background: var(--ok-bg);
       color: var(--ok-text);
+      border: 1px solid rgba(74, 222, 128, 0.35);
       font-size: 12px;
       font-weight: 600;
       padding: 5px 10px;
@@ -72,7 +102,7 @@ HTML_PAGE = """
     .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .btn, a.btn {
       border: 1px solid var(--border);
-      background: var(--card);
+      background: rgba(30, 41, 59, 0.78);
       color: var(--text);
       padding: 8px 13px;
       border-radius: 9px;
@@ -80,16 +110,18 @@ HTML_PAGE = """
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
+    .btn:hover, a.btn:hover { border-color: #818cf8; transform: translateY(-1px); }
     .btn-primary {
-      background: var(--primary);
+      background: linear-gradient(135deg, #4f46e5, #0284c7);
       color: #fff;
-      border-color: var(--primary);
+      border-color: transparent;
     }
     .btn-danger {
-      background: #fff1f2;
-      color: #be123c;
-      border-color: #fecdd3;
+      background: rgba(190, 18, 60, 0.22);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.35);
     }
     .kpis {
       display: grid;
@@ -99,12 +131,15 @@ HTML_PAGE = """
     }
     .card {
       background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
     }
     .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; color: #f8fafc; }
     .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .grid-3 {
       display: grid;
@@ -118,7 +153,7 @@ HTML_PAGE = """
       gap: 12px;
       margin-bottom: 16px;
     }
-    .section-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    .section-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; color: #e2e8f0; }
     .podium {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -131,17 +166,21 @@ HTML_PAGE = """
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 6px;
-      background: #f8fafc;
+      background: rgba(15, 23, 42, 0.72);
     }
-    .pod.first { background: #fef9c3; border-color: #fde047; padding-top: 16px; }
+    .pod.first {
+      background: rgba(250, 204, 21, 0.14);
+      border-color: rgba(250, 204, 21, 0.55);
+      padding-top: 16px;
+    }
     .pod-rank { font-size: 11px; font-weight: 700; color: var(--muted); }
-    .pod-name { font-size: 13px; font-weight: 700; margin-top: 4px; }
-    .pod-score { font-size: 12px; color: var(--primary); font-weight: 700; }
+    .pod-name { font-size: 13px; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+    .pod-score { font-size: 12px; color: #93c5fd; font-weight: 700; }
     .dropzone {
-      border: 1.5px dashed #94a3b8;
+      border: 1.5px dashed rgba(148, 163, 184, 0.45);
       border-radius: 12px;
       padding: 16px;
-      background: #f8fafc;
+      background: rgba(2, 6, 23, 0.55);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -156,7 +195,8 @@ HTML_PAGE = """
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 13px;
-      background: #f8fafc;
+      background: rgba(2, 6, 23, 0.55);
+      color: #e2e8f0;
     }
     .toolbar {
       display: flex;
@@ -167,17 +207,18 @@ HTML_PAGE = """
     }
     .inputs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select {
-      border: 1px solid #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 8px;
       padding: 8px 10px;
       font-size: 13px;
-      background: #fff;
+      background: rgba(2, 6, 23, 0.72);
       color: var(--text);
     }
+    input::placeholder { color: #64748b; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: #f8fafc; color: var(--muted); font-weight: 700; }
+    th { background: rgba(30, 41, 59, 0.85); color: #cbd5e1; font-weight: 700; }
     .badge {
       padding: 3px 8px;
       border-radius: 999px;
@@ -188,7 +229,7 @@ HTML_PAGE = """
     .pass { background: var(--ok-bg); color: var(--ok-text); }
     .fail { background: var(--bad-bg); color: var(--bad-text); }
     .warn { background: var(--warn-bg); color: var(--warn-text); }
-    .grade { background: var(--primary-soft); color: var(--primary); }
+    .grade { background: var(--primary-soft); color: #a5b4fc; border: 1px solid rgba(129, 140, 248, 0.35); }
     .msg { color: var(--ok-text); font-size: 13px; font-weight: 600; margin-top: 8px; }
     .err { color: var(--bad-text); font-size: 13px; font-weight: 600; margin-top: 8px; }
     .edit-box {
@@ -196,22 +237,31 @@ HTML_PAGE = """
       margin-bottom: 12px;
       padding: 12px;
       border-radius: 10px;
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
+      background: rgba(79, 70, 229, 0.18);
+      border: 1px solid rgba(129, 140, 248, 0.45);
     }
     @media print {
-      .top-actions, .grid-2, .toolbar, .actions-col, .edit-box { display: none !important; }
-      body { background: #fff; padding: 0; }
-      .card, .topbar { border: none; box-shadow: none; }
+      .bg-video-wrap, .bg-overlay, .top-actions, .grid-2, .toolbar, .actions-col, .edit-box { display: none !important; }
+      body { background: #fff; color: #0f172a; padding: 0; }
+      .card, .topbar { background: #fff; color: #0f172a; border: none; box-shadow: none; }
     }
   </style>
 </head>
 <body>
+  {% if has_bg_video %}
+    <div class="bg-video-wrap">
+      <video class="bg-video" autoplay muted loop playsinline preload="metadata">
+        <source src="{{ url_for('static', filename='bg.mp4') }}" type="video/mp4" />
+      </video>
+    </div>
+  {% endif %}
+  <div class="bg-overlay"></div>
+
   <div class="topbar">
     <div class="brand">
       <div>
         <div class="brand-title">Student Marks ETL &amp; Analytics</div>
-        <div class="brand-sub">v2.4 &bull; Production &bull; Bento Light</div>
+        <div class="brand-sub">v2.5 &bull; Production &bull; Dark Glass{% if has_bg_video %} &bull; Video BG{% endif %}</div>
       </div>
       <span class="pill">ETL Pipeline: Active &bull; Sync OK</span>
     </div>
@@ -246,7 +296,7 @@ HTML_PAGE = """
     </div>
     <div class="card">
       <div class="kpi-label">Outliers / At-Risk</div>
-      <div class="kpi-val" style="color:#b91c1c;">{{ stats.at_risk_count }}</div>
+      <div class="kpi-val" style="color:#f87171;">{{ stats.at_risk_count }}</div>
       <div class="kpi-sub">Any subject &lt; {{ pass_mark }}</div>
     </div>
   </div>
@@ -413,11 +463,23 @@ HTML_PAGE = """
           label: "Class Avg",
           data: [subj.maths, subj.science, subj.english],
           fill: true,
-          backgroundColor: "rgba(79,70,229,0.18)",
-          borderColor: "#4f46e5"
+          backgroundColor: "rgba(99,102,241,0.26)",
+          borderColor: "#818cf8"
         }]
       },
-      options: { scales: { r: { min: 0, max: 100 } }, plugins: { legend: { display: false } } }
+      options: {
+        scales: {
+          r: {
+            min: 0,
+            max: 100,
+            grid: { color: "rgba(148,163,184,0.2)" },
+            angleLines: { color: "rgba(148,163,184,0.2)" },
+            pointLabels: { color: "#cbd5e1" },
+            ticks: { display: false }
+          }
+        },
+        plugins: { legend: { display: false } }
+      }
     });
 
     new Chart(document.getElementById("barChart"), {
@@ -427,10 +489,16 @@ HTML_PAGE = """
         datasets: [{
           label: "Average",
           data: [subj.maths, subj.science, subj.english],
-          backgroundColor: ["#4f46e5", "#0ea5e9", "#10b981"]
+          backgroundColor: ["#6366f1", "#0ea5e9", "#10b981"]
         }]
       },
-      options: { scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+      options: {
+        scales: {
+          y: { beginAtZero: true, max: 100, grid: { color: "rgba(148,163,184,0.16)" }, ticks: { color: "#cbd5e1" } },
+          x: { grid: { display: false }, ticks: { color: "#cbd5e1" } }
+        },
+        plugins: { legend: { display: false } }
+      }
     });
 
     function syncSearch(val) {
@@ -704,6 +772,7 @@ def index():
         podium=podium,
         subject_avgs=json.dumps({"maths": _avg("maths"), "science": _avg("science"), "english": _avg("english")}),
         pass_mark=int(PASS_MARK),
+        has_bg_video=STATIC_BG_MP4.exists(),
         added=request.args.get("added"),
         uploaded=request.args.get("uploaded"),
         error=request.args.get("error"),
