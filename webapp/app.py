@@ -19,319 +19,449 @@ HTML_PAGE = """
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Student Marks ETL & Analytics Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Marks ETL & Analytics</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --bad-bg: #fee2e2;
+      --bad-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
-      margin: 32px;
-      background: #0f172a;
-      color: #f8fafc;
+      margin: 0;
+      padding: 24px;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
     }
-    .top-bar {
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 20px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
+      justify-content: space-between;
       gap: 12px;
-      margin-bottom: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
     }
-    h1 { color: #38bdf8; margin: 0; font-size: 26px; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn-link {
-      background: #1e293b;
-      color: #e2e8f0;
-      border: 1px solid #475569;
-      border-radius: 6px;
-      padding: 8px 14px;
-      text-decoration: none;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-weight: 700; font-size: 17px; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .pill {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn, a.btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 9px;
       font-size: 13px;
-      font-weight: bold;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
     }
-    .btn-link:hover { border-color: #38bdf8; color: #38bdf8; }
-    .cards {
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-danger {
+      background: #fff1f2;
+      color: #be123c;
+      border-color: #fecdd3;
+    }
+    .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    .card, .box {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 16px 18px;
-      box-sizing: border-box;
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
     }
-    .card-label { font-size: 12px; color: #94a3b8; }
-    .card-value { font-size: 22px; font-weight: bold; margin-top: 6px; }
-    .pass-text { color: #4ade80; }
-    .fail-text { color: #f87171; }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    .box-title {
-      font-size: 15px;
-      font-weight: bold;
-      color: #38bdf8;
-      margin-bottom: 12px;
+    .section-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    .podium {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      align-items: end;
+      margin-top: 10px;
     }
-    .etl-steps {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 13px;
+    .pod {
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      background: #f8fafc;
     }
-    .step {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 10px 12px;
-      flex: 1;
-      min-width: 120px;
-    }
-    .form-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    input[type="text"],
-    input[type="number"],
-    input[type="file"],
-    select {
-      background: #0f172a;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 6px;
-      padding: 8px 12px;
-      font-size: 14px;
-    }
-    input[type="text"] { width: 190px; }
-    input[type="number"] { width: 115px; }
-    button {
-      background: #0284c7;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      padding: 9px 16px;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button:hover { background: #0369a1; }
-    .msg { margin-top: 10px; font-size: 13px; color: #4ade80; }
-    .err { margin-top: 10px; font-size: 13px; color: #f87171; }
-    .table-tools {
+    .pod.first { background: #fef9c3; border-color: #fde047; padding-top: 16px; }
+    .pod-rank { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .pod-name { font-size: 13px; font-weight: 700; margin-top: 4px; }
+    .pod-score { font-size: 12px; color: var(--primary); font-weight: 700; }
+    .dropzone {
+      border: 1.5px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 16px;
+      background: #f8fafc;
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 12px;
+      flex-wrap: wrap;
+    }
+    .flags-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .flag-box {
+      flex: 1;
+      min-width: 170px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      background: #f8fafc;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
       flex-wrap: wrap;
       margin-bottom: 12px;
     }
-    table {
-      border-collapse: collapse;
-      width: 100%;
-      background: #1e293b;
+    .inputs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      overflow: hidden;
+      padding: 8px 10px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
     }
-    th, td {
-      border: 1px solid #334155;
-      padding: 10px 12px;
-      text-align: left;
-      font-size: 14px;
-    }
-    th { background: #0284c7; color: white; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; }
     .badge {
       padding: 3px 8px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: bold;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-block;
     }
-    .badge.pass { background: #16a34a; color: white; }
-    .badge.fail { background: #dc2626; color: white; }
+    .pass { background: var(--ok-bg); color: var(--ok-text); }
+    .fail { background: var(--bad-bg); color: var(--bad-text); }
+    .warn { background: var(--warn-bg); color: var(--warn-text); }
+    .grade { background: var(--primary-soft); color: var(--primary); }
+    .msg { color: var(--ok-text); font-size: 13px; font-weight: 600; margin-top: 8px; }
+    .err { color: var(--bad-text); font-size: 13px; font-weight: 600; margin-top: 8px; }
+    .edit-box {
+      display: none;
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+    }
+    @media print {
+      .top-actions, .grid-2, .toolbar, .actions-col, .edit-box { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .card, .topbar { border: none; box-shadow: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <h1>Student Marks ETL & Analytics Dashboard</h1>
-    <div class="actions">
-      <a class="btn-link" href="{{ url_for('export_csv') }}">Download CSV</a>
+  <div class="topbar">
+    <div class="brand">
+      <div>
+        <div class="brand-title">Student Marks ETL &amp; Analytics</div>
+        <div class="brand-sub">v2.4 &bull; Production &bull; Bento Light</div>
+      </div>
+      <span class="pill">ETL Pipeline: Active &bull; Sync OK</span>
+    </div>
+    <div class="top-actions">
+      <input type="text" id="topSearch" placeholder="Quick search student..." onkeyup="syncSearch(this.value)" />
+      <a class="btn" href="{{ url_for('export_csv') }}">Export CSV</a>
+      <button class="btn" onclick="window.print()">Export PDF Report</button>
+      <button class="btn btn-primary" onclick="document.getElementById('addName').focus()">+ Add Student</button>
     </div>
   </div>
 
-  <div class="cards">
+  <div class="kpis">
     <div class="card">
-      <div class="card-label">Total Students</div>
-      <div class="card-value">{{ stats.total }}</div>
+      <div class="kpi-label">Total Students</div>
+      <div class="kpi-val">{{ stats.total }}</div>
+      <div class="kpi-sub">Active records in CSV</div>
     </div>
     <div class="card">
-      <div class="card-label">Class Average</div>
-      <div class="card-value">{{ stats.class_avg }}</div>
+      <div class="kpi-label">Class Average</div>
+      <div class="kpi-val">{{ stats.class_avg }}%</div>
+      <div class="kpi-sub">Across 3 core subjects</div>
     </div>
     <div class="card">
-      <div class="card-label">Pass %</div>
-      <div class="card-value pass-text">{{ stats.pass_pct }}% ({{ stats.pass_count }}/{{ stats.total }})</div>
+      <div class="kpi-label">Pass Rate</div>
+      <div class="kpi-val">{{ stats.pass_pct }}%</div>
+      <div class="kpi-sub">{{ stats.pass_count }}/{{ stats.total }} passed</div>
     </div>
     <div class="card">
-      <div class="card-label">Fail %</div>
-      <div class="card-value fail-text">{{ stats.fail_pct }}% ({{ stats.fail_count }}/{{ stats.total }})</div>
+      <div class="kpi-label">Top Performer</div>
+      <div class="kpi-val" style="font-size:18px;">{{ stats.top_scorer }}</div>
+      <div class="kpi-sub">Highest average</div>
     </div>
     <div class="card">
-      <div class="card-label">Top Scorer</div>
-      <div class="card-value">{{ stats.top_scorer }}</div>
+      <div class="kpi-label">Outliers / At-Risk</div>
+      <div class="kpi-val" style="color:#b91c1c;">{{ stats.at_risk_count }}</div>
+      <div class="kpi-sub">Any subject &lt; {{ pass_mark }}</div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="section-title">Interactive Subject Radar</div>
+      <canvas id="radarChart" height="190"></canvas>
+    </div>
+    <div class="card">
+      <div class="section-title">Subject Average Comparison</div>
+      <canvas id="barChart" height="190"></canvas>
+    </div>
+    <div class="card">
+      <div class="section-title">Student Leaderboard Podium</div>
+      <div class="podium">
+        {% set p2 = podium[1] if podium|length > 1 else none %}
+        {% set p1 = podium[0] if podium|length > 0 else none %}
+        {% set p3 = podium[2] if podium|length > 2 else none %}
+        <div class="pod">
+          <div class="pod-rank">#2 Silver</div>
+          <div class="pod-name">{{ p2.name if p2 else '-' }}</div>
+          <div class="pod-score">{{ p2.avg if p2 else '' }}</div>
+        </div>
+        <div class="pod first">
+          <div class="pod-rank">#1 Gold</div>
+          <div class="pod-name">{{ p1.name if p1 else '-' }}</div>
+          <div class="pod-score">{{ p1.avg if p1 else '' }}</div>
+        </div>
+        <div class="pod">
+          <div class="pod-rank">#3 Bronze</div>
+          <div class="pod-name">{{ p3.name if p3 else '-' }}</div>
+          <div class="pod-score">{{ p3.avg if p3 else '' }}</div>
+        </div>
+      </div>
     </div>
   </div>
 
   <div class="grid-2">
-    <div class="box">
-      <div class="box-title">Subject-wise Average</div>
-      <canvas id="subjectChart" height="150"></canvas>
-    </div>
-    <div class="box">
-      <div class="box-title">Pass vs Fail Distribution</div>
-      <canvas id="statusChart" height="150"></canvas>
-    </div>
-  </div>
-
-  <div class="box" style="margin-bottom: 20px;">
-    <div class="box-title">ETL Pipeline Status</div>
-    <div class="etl-steps">
-      <div class="step"><strong>1. Extract</strong><br/>CSV / Form Input</div>
-      <div class="step"><strong>2. Transform</strong><br/>Avg & Pass/Fail (35+)</div>
-      <div class="step"><strong>3. Load</strong><br/>students_web.csv</div>
-    </div>
-  </div>
-
-  <div class="grid-2">
-    <div class="box">
-      <div class="box-title">Add Student</div>
-      <form class="form-row" method="POST" action="{{ url_for('add_student') }}">
-        <input type="text" name="name" placeholder="Student Name" required />
-        <input type="number" name="maths" placeholder="Maths" min="0" max="100" step="any" required />
-        <input type="number" name="science" placeholder="Science" min="0" max="100" step="any" required />
-        <input type="number" name="english" placeholder="English" min="0" max="100" step="any" required />
-        <button type="submit">Add Student</button>
+    <div class="card">
+      <div class="section-title">ETL Pipeline &amp; Bulk CSV Upload</div>
+      <form class="dropzone" method="POST" action="{{ url_for('upload_csv') }}" enctype="multipart/form-data">
+        <div>
+          <div style="font-weight:700;font-size:13px;">Upload Student CSV (name, maths, science, english)</div>
+          <input type="file" name="csv_file" accept=".csv" required style="margin-top:8px;" />
+        </div>
+        <button class="btn btn-primary" type="submit">Extract &rarr; Transform &rarr; Load</button>
       </form>
-      {% if added %}
-        <div class="msg">Added "{{ added }}" successfully!</div>
-      {% endif %}
+      {% if uploaded %}<div class="msg">Imported {{ uploaded }} student records.</div>{% endif %}
     </div>
 
-    <div class="box">
-      <div class="box-title">Bulk CSV Upload (name, maths, science, english)</div>
-      <form class="form-row" method="POST" action="{{ url_for('upload_csv') }}" enctype="multipart/form-data">
-        <input type="file" name="csv_file" accept=".csv" required />
-        <button type="submit">Upload & Run ETL</button>
-      </form>
-      {% if uploaded %}
-        <div class="msg">Imported {{ uploaded }} student records!</div>
-      {% endif %}
+    <div class="card">
+      <div class="section-title">Outlier Detection &amp; Flags</div>
+      <div class="flags-row">
+        <div class="flag-box"><strong>At-Risk (&lt;35):</strong> {{ stats.at_risk_count }} students</div>
+        <div class="flag-box"><strong>Perfect 100s:</strong> {{ stats.perfect_count }} marks</div>
+        <div class="flag-box"><strong>Grade A+/A:</strong> {{ stats.top_grades_count }} students</div>
+      </div>
+      {% if error %}<div class="err">{{ error }}</div>{% endif %}
+      {% if added %}<div class="msg">Saved "{{ added }}" successfully.</div>{% endif %}
     </div>
   </div>
 
-  {% if error %}
-    <div class="box" style="margin-bottom: 20px;">
-      <div class="err">{{ error }}</div>
-    </div>
-  {% endif %}
-
-  <div class="box">
-    <div class="table-tools">
-      <div class="box-title" style="margin: 0;">Student Records</div>
-      <div class="form-row">
-        <input type="text" id="searchInput" placeholder="Search by name..." onkeyup="filterTable()" />
-        <select id="statusFilter" onchange="filterTable()">
-          <option value="ALL">All Status</option>
+  <div class="card">
+    <div class="toolbar">
+      <div class="inputs">
+        <form class="inputs" method="POST" action="{{ url_for('add_student') }}">
+          <input id="addName" type="text" name="name" placeholder="Student Name" required />
+          <input type="number" name="maths" placeholder="Maths" min="0" max="100" step="any" required style="width:90px;" />
+          <input type="number" name="science" placeholder="Science" min="0" max="100" step="any" required style="width:90px;" />
+          <input type="number" name="english" placeholder="English" min="0" max="100" step="any" required style="width:90px;" />
+          <button class="btn btn-primary" type="submit">Add Student</button>
+        </form>
+      </div>
+      <div class="inputs">
+        <input type="text" id="tableSearch" placeholder="Filter by name..." onkeyup="filterRows()" />
+        <select id="statusFilter" onchange="filterRows()">
+          <option value="ALL">Status: All</option>
           <option value="Pass">Pass</option>
           <option value="Fail">Fail</option>
+        </select>
+        <select id="gradeFilter" onchange="filterRows()">
+          <option value="ALL">Grade: All</option>
+          <option value="A+">A+</option>
+          <option value="A">A</option>
+          <option value="B+">B+</option>
+          <option value="B">B</option>
+          <option value="C">C</option>
+          <option value="F">F</option>
         </select>
       </div>
     </div>
 
-    {% if rows %}
-      <table id="marksTable">
+    <div id="editBox" class="edit-box">
+      <form class="inputs" method="POST" action="{{ url_for('edit_student') }}">
+        <input type="hidden" id="origName" name="orig_name" />
+        <strong style="font-size:13px;">Edit Row:</strong>
+        <input type="text" id="editName" name="name" required />
+        <input type="number" id="editMaths" name="maths" min="0" max="100" step="any" required style="width:90px;" />
+        <input type="number" id="editScience" name="science" min="0" max="100" step="any" required style="width:90px;" />
+        <input type="number" id="editEnglish" name="english" min="0" max="100" step="any" required style="width:90px;" />
+        <button class="btn btn-primary" type="submit">Save Changes</button>
+        <button class="btn" type="button" onclick="closeEdit()">Cancel</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table id="studentsTable">
         <thead>
           <tr>
-            {% for col in headers %}
-              <th>{{ col }}</th>
-            {% endfor %}
+            <th>#</th>
+            <th>Student Name</th>
+            <th>Maths</th>
+            <th>Science</th>
+            <th>English</th>
+            <th>Average</th>
+            <th>Grade</th>
+            <th>Status</th>
+            <th>Flags</th>
+            <th class="actions-col">Actions</th>
           </tr>
         </thead>
         <tbody>
-          {% for row in rows %}
-            <tr>
-              {% for col in headers %}
-                {% if col == "status" %}
-                  <td>
-                    <span class="badge {{ 'pass' if row[col] == 'Pass' else 'fail' }}">
-                      {{ row[col] }}
-                    </span>
-                  </td>
+          {% for r in enriched_rows %}
+            <tr data-name="{{ r.name|lower }}" data-status="{{ r.status }}" data-grade="{{ r.grade }}">
+              <td>{{ loop.index }}</td>
+              <td><strong>{{ r.name }}</strong></td>
+              <td>{{ r.maths }}</td>
+              <td>{{ r.science }}</td>
+              <td>{{ r.english }}</td>
+              <td>{{ r.average }}%</td>
+              <td><span class="badge grade">{{ r.grade }}</span></td>
+              <td><span class="badge {{ 'pass' if r.status == 'Pass' else 'fail' }}">{{ r.status }}</span></td>
+              <td>
+                {% if r.flag == 'At-Risk' %}
+                  <span class="badge warn">At-Risk</span>
+                {% elif r.flag == 'Perfect' %}
+                  <span class="badge pass">100 Club</span>
                 {% else %}
-                  <td>{{ row[col] }}</td>
+                  <span style="color:var(--muted);">-</span>
                 {% endif %}
-              {% endfor %}
+              </td>
+              <td class="actions-col">
+                <button class="btn" type="button" onclick='openEdit({{ r.name|tojson }}, {{ r.maths|tojson }}, {{ r.science|tojson }}, {{ r.english|tojson }})'>Edit</button>
+                <form style="display:inline;" method="POST" action="{{ url_for('delete_student') }}" onsubmit="return confirm('Delete {{ r.name }}?');">
+                  <input type="hidden" name="name" value="{{ r.name }}" />
+                  <button class="btn btn-danger" type="submit">Delete</button>
+                </form>
+              </td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
-    {% else %}
-      <p>No data found in students_web.csv. Add a student or upload a CSV above.</p>
-    {% endif %}
+    </div>
   </div>
 
   <script>
-    const subjectAvgs = {{ subject_avgs | safe }};
-    const passCount = {{ stats.pass_count }};
-    const failCount = {{ stats.fail_count }};
+    const subj = {{ subject_avgs | safe }};
+    new Chart(document.getElementById("radarChart"), {
+      type: "radar",
+      data: {
+        labels: ["Maths", "Science", "English"],
+        datasets: [{
+          label: "Class Avg",
+          data: [subj.maths, subj.science, subj.english],
+          fill: true,
+          backgroundColor: "rgba(79,70,229,0.18)",
+          borderColor: "#4f46e5"
+        }]
+      },
+      options: { scales: { r: { min: 0, max: 100 } }, plugins: { legend: { display: false } } }
+    });
 
-    new Chart(document.getElementById("subjectChart"), {
+    new Chart(document.getElementById("barChart"), {
       type: "bar",
       data: {
         labels: ["Maths", "Science", "English"],
         datasets: [{
-          label: "Average Marks",
-          data: [subjectAvgs.maths, subjectAvgs.science, subjectAvgs.english],
-          backgroundColor: ["#38bdf8", "#818cf8", "#34d399"]
+          label: "Average",
+          data: [subj.maths, subj.science, subj.english],
+          backgroundColor: ["#4f46e5", "#0ea5e9", "#10b981"]
         }]
       },
-      options: {
-        scales: { y: { beginAtZero: true, max: 100 } }
-      }
+      options: { scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
     });
 
-    new Chart(document.getElementById("statusChart"), {
-      type: "doughnut",
-      data: {
-        labels: ["Pass", "Fail"],
-        datasets: [{
-          data: [passCount, failCount],
-          backgroundColor: ["#16a34a", "#dc2626"]
-        }]
-      }
-    });
+    function syncSearch(val) {
+      document.getElementById("tableSearch").value = val;
+      filterRows();
+    }
 
-    function filterTable() {
-      const q = document.getElementById("searchInput").value.toLowerCase();
-      const status = document.getElementById("statusFilter").value;
-      const table = document.getElementById("marksTable");
-      if (!table) return;
-      const headers = Array.from(table.querySelectorAll("thead th")).map(th => th.textContent.trim().toLowerCase());
-      const statusIdx = headers.indexOf("status");
-      const nameIdx = headers.indexOf("name");
-
-      for (const tr of table.querySelectorAll("tbody tr")) {
-        const cells = tr.querySelectorAll("td");
-        const nameText = nameIdx >= 0 ? cells[nameIdx].textContent.toLowerCase() : "";
-        const statusText = statusIdx >= 0 ? cells[statusIdx].textContent.trim() : "";
-        const matchesName = !q || nameText.includes(q);
-        const matchesStatus = status === "ALL" || statusText === status;
-        tr.style.display = (matchesName && matchesStatus) ? "" : "none";
+    function filterRows() {
+      const q = document.getElementById("tableSearch").value.toLowerCase().trim();
+      const st = document.getElementById("statusFilter").value;
+      const gr = document.getElementById("gradeFilter").value;
+      for (const tr of document.querySelectorAll("#studentsTable tbody tr")) {
+        const okName = !q || tr.dataset.name.includes(q);
+        const okStatus = st === "ALL" || tr.dataset.status === st;
+        const okGrade = gr === "ALL" || tr.dataset.grade === gr;
+        tr.style.display = (okName && okStatus && okGrade) ? "" : "none";
       }
+    }
+
+    function openEdit(name, m, s, e) {
+      document.getElementById("editBox").style.display = "block";
+      document.getElementById("origName").value = name;
+      document.getElementById("editName").value = name;
+      document.getElementById("editMaths").value = m;
+      document.getElementById("editScience").value = s;
+      document.getElementById("editEnglish").value = e;
+      document.getElementById("editBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function closeEdit() {
+      document.getElementById("editBox").style.display = "none";
     }
   </script>
 </body>
@@ -339,75 +469,71 @@ HTML_PAGE = """
 """
 
 
-def _format_num(val: float) -> str:
-    return str(int(val)) if val.is_integer() else str(round(val, 2))
+def _fmt(val: float) -> str:
+    return str(int(val)) if float(val).is_integer() else str(round(float(val), 2))
 
 
-def _append_to_students_csv(name: str, maths: float, science: float, english: float) -> None:
-    if not STUDENTS_CSV.exists():
-        return
-    with open(STUDENTS_CSV, "r", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
-        fieldnames = reader.fieldnames or ["name", "maths", "science", "english"]
-    row_data = {
-        "name": name,
-        "maths": _format_num(maths),
-        "science": _format_num(science),
-        "english": _format_num(english),
-    }
-    with open(STUDENTS_CSV, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writerow({k: row_data.get(k, "") for k in fieldnames})
+def _grade(avg: float, passed: bool) -> str:
+    if not passed:
+        return "F"
+    if avg >= 90:
+        return "A+"
+    if avg >= 80:
+        return "A"
+    if avg >= 70:
+        return "B+"
+    if avg >= 60:
+        return "B"
+    return "C"
 
 
-def _append_to_result_csv(name: str, maths: float, science: float, english: float) -> None:
+def _read_rows() -> list[dict]:
+    if not RESULT_CSV.exists():
+        return []
+    with open(RESULT_CSV, "r", encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f))
+
+
+def _write_all_csvs(rows: list[dict]) -> None:
     RESULT_CSV.parent.mkdir(parents=True, exist_ok=True)
-    default_headers = ["name", "maths", "science", "english", "average", "status"]
-    headers = default_headers
-    if RESULT_CSV.exists():
-        with open(RESULT_CSV, "r", encoding="utf-8-sig") as f:
-            reader = csv.DictReader(f)
-            if reader.fieldnames:
-                headers = reader.fieldnames
+    res_fields = ["name", "maths", "science", "english", "average", "status"]
+    with open(RESULT_CSV, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=res_fields)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, "") for k in res_fields})
 
+    stu_fields = ["name", "maths", "science", "english"]
+    with open(STUDENTS_CSV, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=stu_fields)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, "") for k in stu_fields})
+
+
+def _append_student(name: str, maths: float, science: float, english: float) -> None:
+    rows = _read_rows()
     avg = round((maths + science + english) / 3, 2)
-    is_pass = (maths >= PASS_MARK) and (science >= PASS_MARK) and (english >= PASS_MARK)
-    status = "Pass" if is_pass else "Fail"
-
-    row_data = {
+    passed = (maths >= PASS_MARK) and (science >= PASS_MARK) and (english >= PASS_MARK)
+    rows.append({
         "name": name,
-        "maths": _format_num(maths),
-        "science": _format_num(science),
-        "english": _format_num(english),
+        "maths": _fmt(maths),
+        "science": _fmt(science),
+        "english": _fmt(english),
         "average": str(avg),
-        "status": status,
-    }
-
-    write_header = not RESULT_CSV.exists() or RESULT_CSV.stat().st_size == 0
-    with open(RESULT_CSV, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=headers)
-        if write_header:
-            writer.writeheader()
-        writer.writerow({k: row_data.get(k, "") for k in headers})
+        "status": "Pass" if passed else "Fail",
+    })
+    _write_all_csvs(rows)
 
 
-def _sync_to_github(student_name: str) -> None:
+def _sync_to_github(msg: str) -> None:
     def _push():
         try:
-            subprocess.run(
-                ["git", "add", "include/students.csv", "include/students_web.csv"],
-                cwd=BASE_DIR,
-                check=True,
-            )
-            subprocess.run(
-                ["git", "commit", "-m", f"Add student record: {student_name}"],
-                cwd=BASE_DIR,
-                check=True,
-            )
+            subprocess.run(["git", "add", "include/students.csv", "include/students_web.csv"], cwd=BASE_DIR, check=True)
+            subprocess.run(["git", "commit", "-m", msg], cwd=BASE_DIR, check=True)
             subprocess.run(["git", "push", "origin", "main"], cwd=BASE_DIR, check=True)
         except subprocess.CalledProcessError as exc:
             print(f"[GitHub Sync Warning] {exc}")
-
     threading.Thread(target=_push, daemon=True).start()
 
 
@@ -415,32 +541,71 @@ def _sync_to_github(student_name: str) -> None:
 def add_student():
     name = (request.form.get("name") or "").strip()
     try:
-        maths = float(request.form.get("maths", ""))
-        science = float(request.form.get("science", ""))
-        english = float(request.form.get("english", ""))
+        m = float(request.form.get("maths", ""))
+        s = float(request.form.get("science", ""))
+        e = float(request.form.get("english", ""))
     except ValueError:
-        return redirect(url_for("index", error="Please enter valid numeric marks."))
-
-    if not name:
-        return redirect(url_for("index", error="Student name is required."))
-
-    for mark in (maths, science, english):
-        if mark < 0 or mark > 100:
-            return redirect(url_for("index", error="Marks must be between 0 and 100."))
-
-    _append_to_students_csv(name, maths, science, english)
-    _append_to_result_csv(name, maths, science, english)
+        return redirect(url_for("index", error="Enter valid numeric marks."))
+    if not name or not (0 <= m <= 100 and 0 <= s <= 100 and 0 <= e <= 100):
+        return redirect(url_for("index", error="Name required and marks must be 0-100."))
+    _append_student(name, m, s, e)
     if os.environ.get("ENABLE_GIT_SYNC") == "1":
-        _sync_to_github(name)
+        _sync_to_github(f"Add student: {name}")
     return redirect(url_for("index", added=name))
+
+
+@app.route("/edit-student", methods=["POST"])
+def edit_student():
+    orig = (request.form.get("orig_name") or "").strip()
+    name = (request.form.get("name") or "").strip()
+    try:
+        m = float(request.form.get("maths", ""))
+        s = float(request.form.get("science", ""))
+        e = float(request.form.get("english", ""))
+    except ValueError:
+        return redirect(url_for("index", error="Enter valid numeric marks."))
+    if not name or not (0 <= m <= 100 and 0 <= s <= 100 and 0 <= e <= 100):
+        return redirect(url_for("index", error="Invalid edit values."))
+
+    rows = _read_rows()
+    avg = round((m + s + e) / 3, 2)
+    passed = (m >= PASS_MARK) and (s >= PASS_MARK) and (e >= PASS_MARK)
+    updated = False
+    for r in rows:
+        if r.get("name") == orig and not updated:
+            r.update({
+                "name": name,
+                "maths": _fmt(m),
+                "science": _fmt(s),
+                "english": _fmt(e),
+                "average": str(avg),
+                "status": "Pass" if passed else "Fail",
+            })
+            updated = True
+    if updated:
+        _write_all_csvs(rows)
+        if os.environ.get("ENABLE_GIT_SYNC") == "1":
+            _sync_to_github(f"Update student: {name}")
+    return redirect(url_for("index", added=name if updated else None))
+
+
+@app.route("/delete-student", methods=["POST"])
+def delete_student():
+    name = (request.form.get("name") or "").strip()
+    rows = _read_rows()
+    new_rows = [r for r in rows if r.get("name") != name]
+    if len(new_rows) != len(rows):
+        _write_all_csvs(new_rows)
+        if os.environ.get("ENABLE_GIT_SYNC") == "1":
+            _sync_to_github(f"Delete student: {name}")
+    return redirect(url_for("index"))
 
 
 @app.route("/upload-csv", methods=["POST"])
 def upload_csv():
     file = request.files.get("csv_file")
     if not file or not file.filename:
-        return redirect(url_for("index", error="Please choose a CSV file."))
-
+        return redirect(url_for("index", error="Choose a CSV file."))
     try:
         content = file.stream.read().decode("utf-8-sig")
         reader = csv.DictReader(io.StringIO(content))
@@ -450,30 +615,25 @@ def upload_csv():
             name = norm.get("name", "")
             if not name:
                 continue
-            maths = float(norm["maths"])
-            science = float(norm["science"])
-            english = float(norm["english"])
-            if not (0 <= maths <= 100 and 0 <= science <= 100 and 0 <= english <= 100):
-                continue
-            _append_to_students_csv(name, maths, science, english)
-            _append_to_result_csv(name, maths, science, english)
-            count += 1
+            m, s, e = float(norm["maths"]), float(norm["science"]), float(norm["english"])
+            if 0 <= m <= 100 and 0 <= s <= 100 and 0 <= e <= 100:
+                _append_student(name, m, s, e)
+                count += 1
         if count == 0:
-            return redirect(url_for("index", error="No valid rows found (expected name, maths, science, english)."))
+            return redirect(url_for("index", error="No valid rows found."))
         if os.environ.get("ENABLE_GIT_SYNC") == "1":
-            _sync_to_github(f"bulk CSV ({count} rows)")
+            _sync_to_github(f"Bulk import: {count} students")
         return redirect(url_for("index", uploaded=count))
     except Exception as exc:
-        return redirect(url_for("index", error=f"CSV upload failed: {exc}"))
+        return redirect(url_for("index", error=f"Upload failed: {exc}"))
 
 
 @app.route("/export-csv")
 def export_csv():
     if not RESULT_CSV.exists():
-        return redirect(url_for("index", error="No data available to export."))
-    data = RESULT_CSV.read_text(encoding="utf-8-sig")
+        return redirect(url_for("index", error="No CSV to export."))
     return Response(
-        data,
+        RESULT_CSV.read_text(encoding="utf-8-sig"),
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=students_marks_report.csv"},
     )
@@ -481,79 +641,72 @@ def export_csv():
 
 @app.route("/")
 def index():
-    added = request.args.get("added")
-    uploaded = request.args.get("uploaded")
-    error = request.args.get("error")
+    rows = _read_rows()
+    enriched = []
+    perfect_count = 0
+    at_risk_count = 0
+    top_grades_count = 0
 
-    empty_stats = {
-        "total": 0,
-        "class_avg": 0.0,
-        "pass_count": 0,
-        "fail_count": 0,
-        "pass_pct": 0.0,
-        "fail_pct": 0.0,
-        "top_scorer": "N/A",
-    }
-    empty_avgs = {"maths": 0, "science": 0, "english": 0}
+    for r in rows:
+        m = float(r.get("maths") or 0)
+        s = float(r.get("science") or 0)
+        e = float(r.get("english") or 0)
+        avg = float(r.get("average") or round((m + s + e) / 3, 2))
+        passed = (m >= PASS_MARK) and (s >= PASS_MARK) and (e >= PASS_MARK)
+        status = "Pass" if passed else "Fail"
+        grade = _grade(avg, passed)
+        if grade in ("A+", "A"):
+            top_grades_count += 1
+        if not passed:
+            at_risk_count += 1
+            flag = "At-Risk"
+        elif 100.0 in (m, s, e):
+            perfect_count += 1
+            flag = "Perfect"
+        else:
+            flag = ""
+        enriched.append({
+            "name": r.get("name", ""),
+            "maths": _fmt(m),
+            "science": _fmt(s),
+            "english": _fmt(e),
+            "average": round(avg, 2),
+            "status": status,
+            "grade": grade,
+            "flag": flag,
+        })
 
-    if not RESULT_CSV.exists():
-        return render_template_string(
-            HTML_PAGE,
-            headers=[],
-            rows=[],
-            stats=empty_stats,
-            subject_avgs=json.dumps(empty_avgs),
-            added=added,
-            uploaded=uploaded,
-            error=error,
-        )
-
-    with open(RESULT_CSV, "r", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
-        rows = list(reader)
-        headers = reader.fieldnames or []
-
-    total = len(rows)
-    avgs = [float(r["average"]) for r in rows if r.get("average")]
-    class_avg = round(sum(avgs) / total, 2) if total else 0.0
-
-    pass_count = sum(1 for r in rows if r.get("status") == "Pass")
-    fail_count = sum(1 for r in rows if r.get("status") == "Fail")
+    total = len(enriched)
+    pass_count = sum(1 for x in enriched if x["status"] == "Pass")
+    class_avg = round(sum(x["average"] for x in enriched) / total, 2) if total else 0.0
     pass_pct = round((pass_count / total) * 100, 1) if total else 0.0
-    fail_pct = round((fail_count / total) * 100, 1) if total else 0.0
+    top = max(enriched, key=lambda x: x["average"]) if enriched else None
+    podium = sorted(enriched, key=lambda x: x["average"], reverse=True)[:3]
 
-    top_row = max(rows, key=lambda r: float(r["average"])) if rows else None
-    top_scorer = f"{top_row['name']} ({top_row['average']})" if top_row else "N/A"
-
-    def _subj_avg(col: str) -> float:
-        vals = [float(r[col]) for r in rows if r.get(col) not in (None, "")]
-        return round(sum(vals) / len(vals), 2) if vals else 0.0
-
-    subject_avgs = {
-        "maths": _subj_avg("maths"),
-        "science": _subj_avg("science"),
-        "english": _subj_avg("english"),
-    }
+    def _avg(k: str) -> float:
+        return round(sum(float(x[k]) for x in enriched) / total, 2) if total else 0.0
 
     stats = {
         "total": total,
         "class_avg": class_avg,
         "pass_count": pass_count,
-        "fail_count": fail_count,
         "pass_pct": pass_pct,
-        "fail_pct": fail_pct,
-        "top_scorer": top_scorer,
+        "top_scorer": f"{top['name']} ({top['average']}%)" if top else "N/A",
+        "at_risk_count": at_risk_count,
+        "perfect_count": perfect_count,
+        "top_grades_count": top_grades_count,
     }
 
     return render_template_string(
         HTML_PAGE,
-        headers=headers,
-        rows=rows,
+        enriched_rows=enriched,
         stats=stats,
-        subject_avgs=json.dumps(subject_avgs),
-        added=added,
-        uploaded=uploaded,
-        error=error,
+        podium=podium,
+        subject_avgs=json.dumps({"maths": _avg("maths"), "science": _avg("science"), "english": _avg("english")}),
+        pass_mark=int(PASS_MARK),
+        added=request.args.get("added"),
+        uploaded=request.args.get("uploaded"),
+        error=request.args.get("error"),
     )
 
 
