@@ -26,7 +26,6 @@ HTML_PAGE = """
   <style>
     :root {
       --card: rgba(15, 23, 42, 0.72);
-      --card-solid: #0f172a;
       --border: rgba(148, 163, 184, 0.22);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -45,13 +44,43 @@ HTML_PAGE = """
       padding: 24px;
       font-family: "Segoe UI", Arial, sans-serif;
       color: var(--text);
-      background:
-        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.28), transparent 45%),
-        radial-gradient(circle at 85% 15%, rgba(14, 165, 233, 0.22), transparent 45%),
-        #050811;
+      background: #050811;
       min-height: 100vh;
       position: relative;
       overflow-x: hidden;
+    }
+    .motion-bg {
+      position: fixed;
+      inset: -20%;
+      z-index: -3;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(99, 102, 241, 0.42), transparent 42%),
+        radial-gradient(circle at 80% 20%, rgba(14, 165, 233, 0.34), transparent 45%),
+        radial-gradient(circle at 55% 85%, rgba(16, 185, 129, 0.24), transparent 48%),
+        #050811;
+      animation: auroraShift 16s ease-in-out infinite alternate;
+      filter: blur(28px);
+    }
+    .motion-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 44px 44px;
+      animation: gridDrift 24s linear infinite;
+    }
+    @keyframes auroraShift {
+      0% { transform: translate3d(-2%, -2%, 0) scale(1); }
+      50% { transform: translate3d(3%, 2%, 0) scale(1.06); }
+      100% { transform: translate3d(-1%, 3%, 0) scale(1.03); }
+    }
+    @keyframes gridDrift {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(44px, 44px, 0); }
     }
     .bg-video-wrap {
       position: fixed;
@@ -71,7 +100,7 @@ HTML_PAGE = """
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(5, 8, 17, 0.72) 0%, rgba(9, 13, 24, 0.86) 100%);
+      background: linear-gradient(180deg, rgba(5, 8, 17, 0.52) 0%, rgba(9, 13, 24, 0.78) 100%);
     }
     .topbar {
       background: var(--card);
@@ -241,13 +270,15 @@ HTML_PAGE = """
       border: 1px solid rgba(129, 140, 248, 0.45);
     }
     @media print {
-      .bg-video-wrap, .bg-overlay, .top-actions, .grid-2, .toolbar, .actions-col, .edit-box { display: none !important; }
+      .motion-bg, .motion-grid, .bg-video-wrap, .bg-overlay, .top-actions, .grid-2, .toolbar, .actions-col, .edit-box { display: none !important; }
       body { background: #fff; color: #0f172a; padding: 0; }
       .card, .topbar { background: #fff; color: #0f172a; border: none; box-shadow: none; }
     }
   </style>
 </head>
 <body>
+  <div class="motion-bg"></div>
+  <div class="motion-grid"></div>
   {% if has_bg_video %}
     <div class="bg-video-wrap">
       <video class="bg-video" autoplay muted loop playsinline preload="metadata">
@@ -261,7 +292,7 @@ HTML_PAGE = """
     <div class="brand">
       <div>
         <div class="brand-title">Student Marks ETL &amp; Analytics</div>
-        <div class="brand-sub">v2.5 &bull; Production &bull; Dark Glass{% if has_bg_video %} &bull; Video BG{% endif %}</div>
+        <div class="brand-sub">v2.6 &bull; Production &bull; Dark Glass &bull; Live Motion BG</div>
       </div>
       <span class="pill">ETL Pipeline: Active &bull; Sync OK</span>
     </div>
